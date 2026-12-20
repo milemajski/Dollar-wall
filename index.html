@@ -39,6 +39,12 @@
     .brand h1 { margin: 0; font-size: 18px; }
     .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .lang-switch { display: inline-flex; gap: 4px; }
+    .lang-switch button.active {
+      background: var(--accent);
+      color: #06210f;
+      border-color: transparent;
+    }
     button, input, textarea {
       font: inherit;
       border-radius: 8px;
@@ -141,25 +147,29 @@
 <body>
   <header>
     <div class="brand">
-      <h1>The Dollar Wall — 1,000 Spots</h1>
-      <p>$1 per spot • Tap any spot to reserve or inspect</p>
+      <h1 data-i18n="title">The Dollar Wall — 1,000 Spots</h1>
+      <p data-i18n="subtitle">$1 per spot • Tap any spot to reserve or inspect</p>
     </div>
     <div class="controls">
+      <div class="lang-switch" aria-label="Language switch">
+        <button type="button" id="langSr" onclick="setLang('sr')">SR</button>
+        <button type="button" id="langEn" onclick="setLang('en')">EN</button>
+      </div>
       <input id="searchInput" type="search" placeholder="Find spot # or name..." style="width:170px" />
       <button id="adminBtn">🔐 Owner / Admin</button>
     </div>
   </header>
 
   <div class="stats">
-    <span>Available: <strong id="availCount">1000</strong></span>
-    <span>Pending: <strong id="pendCount">0</strong></span>
-    <span>Sold: <strong id="soldCount">0</strong></span>
-    <span>Raised: <strong id="raisedCount">$0</strong></span>
+    <span><span data-i18n="statAvailable">Available</span>: <strong id="availCount">1000</strong></span>
+    <span><span data-i18n="statPending">Pending</span>: <strong id="pendCount">0</strong></span>
+    <span><span data-i18n="statSold">Sold</span>: <strong id="soldCount">0</strong></span>
+    <span><span data-i18n="statRaised">Raised</span>: <strong id="raisedCount">$0</strong></span>
   </div>
 
   <section id="adminPanel" class="admin-box">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-      <h3>Admin panel (vlasnik)</h3>
+      <h3 data-i18n="adminTitle">Admin panel (vlasnik)</h3>
       <div class="row">
         <button id="exportBtn">Export JSON</button>
         <button id="resetAllBtn" class="danger">Reset all</button>
@@ -177,17 +187,17 @@
     <div class="modal">
       <h2 id="modalTitle">Spot #1</h2>
       <div id="modalInfo" class="muted"></div>
-      <label class="muted">Your name / brand</label>
+      <label class="muted" data-i18n="lblName">Your name / brand</label>
       <input id="buyerName" placeholder="e.g. Mile Majski" />
-      <label class="muted">Website link (optional)</label>
+      <label class="muted" data-i18n="lblUrl">Website link (optional)</label>
       <input id="buyerUrl" placeholder="https://example.com" />
-      <label class="muted">Logo / Image URL (optional)</label>
+      <label class="muted" data-i18n="lblImg">Logo / Image URL (optional)</label>
       <input id="buyerImg" placeholder="https://..." />
-      <label class="muted">Short note</label>
+      <label class="muted" data-i18n="lblNote">Short note</label>
       <textarea id="buyerNote" rows="2" placeholder="Optional message"></textarea>
       <div class="row">
         <a id="paypalLink" href="https://www.paypal.com" target="_blank" rel="noopener">
-          <button type="button" class="warn">Pay $1 on PayPal</button>
+          <button type="button" class="warn" id="paypalBtn">Pay $1 on PayPal</button>
         </a>
         <button id="submitClaim" class="primary">Mark as Pending</button>
         <button id="closeModal">Cancel</button>
@@ -199,14 +209,136 @@
     const TOTAL_SPOTS = 1000;
     const ADMIN_PIN = "Mustang91";
     const STORAGE_KEY = "dollar_wall_spots_v1";
+    const LANG_KEY = "dollar_wall_lang_v1";
 
+    const I18N = {
+      en: {
+        title: "The Dollar Wall — 1,000 Spots",
+        subtitle: "$1 per spot • Tap any spot to reserve or inspect",
+        searchPlaceholder: "Find spot # or name...",
+        adminBtn: "🔐 Owner / Admin",
+        statAvailable: "Available",
+        statPending: "Pending",
+        statSold: "Sold",
+        statRaised: "Raised",
+        adminTitle: "Admin panel (owner)",
+        exportBtn: "Export JSON",
+        resetAllBtn: "Reset all",
+        closeAdminBtn: "Close",
+        noRequests: "No pending or sold spots yet.",
+        anon: "Anon",
+        approveBtn: "Approve (Sold)",
+        releaseBtn: "Release",
+        lblName: "Your name / brand",
+        namePlaceholder: "e.g. Mile Majski",
+        lblUrl: "Website link (optional)",
+        lblImg: "Logo / Image URL (optional)",
+        lblNote: "Short note",
+        notePlaceholder: "Optional message",
+        paypalBtn: "Pay $1 on PayPal",
+        submitClaim: "Mark as Pending",
+        closeModal: "Cancel",
+        statusAvailable: "available",
+        statusPending: "pending",
+        statusSold: "sold",
+        linkPrefix: "Link",
+        priceUsd: "Price: $1 USD",
+        spotPrefix: "Spot",
+        pinPrompt: "Enter admin PIN:",
+        wrongPin: "Wrong PIN.",
+        resetConfirm: "Clear all spots?"
+      },
+      sr: {
+        title: "Zid dolara — 1.000 mesta",
+        subtitle: "$1 po mestu • Tapni na polje za rezervaciju ili pregled",
+        searchPlaceholder: "Pronađi # ili ime...",
+        adminBtn: "🔐 Vlasnik / Admin",
+        statAvailable: "Slobodno",
+        statPending: "Na čekanju",
+        statSold: "Prodata",
+        statRaised: "Prikupljeno",
+        adminTitle: "Admin panel (vlasnik)",
+        exportBtn: "Izvezi JSON",
+        resetAllBtn: "Obriši sve",
+        closeAdminBtn: "Zatvori",
+        noRequests: "Još nema mesta na čekanju ni prodatih mesta.",
+        anon: "Anonimno",
+        approveBtn: "Odobri (Prodato)",
+        releaseBtn: "Oslobodi",
+        lblName: "Ime / brend",
+        namePlaceholder: "npr. Mile Majski",
+        lblUrl: "Link sajta (opciono)",
+        lblImg: "URL logotipa / slike (opciono)",
+        lblNote: "Kratka poruka",
+        notePlaceholder: "Opciono obaveštenje",
+        paypalBtn: "Plati $1 na PayPal",
+        submitClaim: "Označi kao na čekanju",
+        closeModal: "Otkaži",
+        statusAvailable: "slobodno",
+        statusPending: "na čekanju",
+        statusSold: "prodato",
+        linkPrefix: "Link",
+        priceUsd: "Cena: $1 USD",
+        spotPrefix: "Polje",
+        pinPrompt: "Unesi admin PIN:",
+        wrongPin: "Pogrešan PIN.",
+        resetConfirm: "Obrisati sva mesta?"
+      }
+    };
+
+    function detectInitialLang() {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === "sr" || saved === "en") return saved;
+      const nav = (navigator.language || "en").toLowerCase();
+      return (nav.startsWith("sr") || nav.startsWith("hr") || nav.startsWith("bs")) ? "sr" : "en";
+    }
+
+    let currentLang = detectInitialLang();
     let spots = loadSpots();
     let selectedId = null;
 
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+    }
+
+    function applyLang() {
+      document.documentElement.lang = currentLang;
+      document.title = t("title");
+
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        el.textContent = t(key);
+      });
+
+      document.getElementById("searchInput").placeholder = t("searchPlaceholder");
+      document.getElementById("adminBtn").textContent = t("adminBtn");
+      document.getElementById("exportBtn").textContent = t("exportBtn");
+      document.getElementById("resetAllBtn").textContent = t("resetAllBtn");
+      document.getElementById("closeAdminBtn").textContent = t("closeAdminBtn");
+      document.getElementById("buyerName").placeholder = t("namePlaceholder");
+      document.getElementById("buyerNote").placeholder = t("notePlaceholder");
+      document.getElementById("paypalBtn").textContent = t("paypalBtn");
+      document.getElementById("submitClaim").textContent = t("submitClaim");
+      document.getElementById("closeModal").textContent = t("closeModal");
+
+      document.getElementById("langSr").classList.toggle("active", currentLang === "sr");
+      document.getElementById("langEn").classList.toggle("active", currentLang === "en");
+
+      if (selectedId !== null) {
+        updateModalHeader(selectedId);
+      }
+      renderWall(document.getElementById("searchInput").value);
+    }
+
+    function setLang(lang) {
+      currentLang = (lang === "sr") ? "sr" : "en";
+      localStorage.setItem(LANG_KEY, currentLang);
+      applyLang();
+    }
+
     function loadSpots() {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-        return saved;
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       } catch {
         return {};
       }
@@ -216,34 +348,38 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(spots));
     }
 
+    function formatStatus(status) {
+      if (status === "sold") return t("statusSold");
+      if (status === "pending") return t("statusPending");
+      return t("statusAvailable");
+    }
+
     function renderWall(filter = "") {
       const wall = document.getElementById("wall");
       const q = filter.trim().toLowerCase();
       wall.innerHTML = "";
-
       let sold = 0, pending = 0;
+
       for (let i = 1; i <= TOTAL_SPOTS; i++) {
         const s = spots[i];
         if (s?.status === "sold") sold++;
         if (s?.status === "pending") pending++;
-
         const match = !q || String(i).includes(q) || (s?.name || "").toLowerCase().includes(q);
         if (!match) continue;
 
         const el = document.createElement("button");
         el.type = "button";
         el.className = "spot" + (s?.status ? " " + s.status : "");
-        el.title = `Spot #${i}` + (s?.name ? ` — ${s.name}` : "");
+        el.title = `${t("spotPrefix")} #${i}` + (s?.name ? ` — ${s.name}` : "");
 
         if (s?.status === "sold" && s.img) {
           const img = document.createElement("img");
           img.src = s.img;
-          img.alt = s.name || `Spot ${i}`;
+          img.alt = s.name || `${t("spotPrefix")} ${i}`;
           el.appendChild(img);
         } else {
           el.textContent = s?.status === "sold" ? (s.name || `#${i}`) : `#${i}`;
         }
-
         el.onclick = () => openSpot(i);
         wall.appendChild(el);
       }
@@ -255,11 +391,16 @@
       renderRequests();
     }
 
+    function updateModalHeader(id) {
+      const s = spots[id] || {};
+      document.getElementById("modalTitle").textContent = `${t("spotPrefix")} #${id} — ${formatStatus(s.status)}`;
+      document.getElementById("modalInfo").textContent = s.url ? `${t("linkPrefix")}: ${s.url}` : t("priceUsd");
+    }
+
     function openSpot(id) {
       selectedId = id;
       const s = spots[id] || {};
-      document.getElementById("modalTitle").textContent = `Spot #${id} — ${s.status || "available"}`;
-      document.getElementById("modalInfo").textContent = s.url ? `Link: ${s.url}` : "Price: $1 USD";
+      updateModalHeader(id);
       document.getElementById("buyerName").value = s.name || "";
       document.getElementById("buyerUrl").value = s.url || "";
       document.getElementById("buyerImg").value = s.img || "";
@@ -271,27 +412,32 @@
       const list = document.getElementById("requestsList");
       const entries = Object.entries(spots).filter(([, v]) => v && v.status);
       if (!entries.length) {
-        list.innerHTML = '<div class="muted">No pending or sold spots yet.</div>';
+        list.innerHTML = `<div class="muted">${t("noRequests")}</div>`;
         return;
       }
       list.innerHTML = "";
       for (const [id, s] of entries) {
         const row = document.createElement("div");
         row.className = "req-item";
-        row.innerHTML = `<div><strong>#${id}</strong> — ${s.name || "Anon"} <span class="muted">(${s.status})</span></div>`;
+        row.innerHTML = `<div><strong>#${id}</strong> — ${s.name || t("anon")} <span class="muted">(${formatStatus(s.status)})</span></div>`;
         const btns = document.createElement("div");
         btns.className = "row";
-
         const approve = document.createElement("button");
         approve.className = "primary";
-        approve.textContent = "Approve (Sold)";
-        approve.onclick = () => { spots[id].status = "sold"; saveSpots(); renderWall(searchInput.value); };
-
+        approve.textContent = t("approveBtn");
+        approve.onclick = () => {
+          spots[id].status = "sold";
+          saveSpots();
+          renderWall(document.getElementById("searchInput").value);
+        };
         const clear = document.createElement("button");
         clear.className = "danger";
-        clear.textContent = "Release";
-        clear.onclick = () => { delete spots[id]; saveSpots(); renderWall(searchInput.value); };
-
+        clear.textContent = t("releaseBtn");
+        clear.onclick = () => {
+          delete spots[id];
+          saveSpots();
+          renderWall(document.getElementById("searchInput").value);
+        };
         btns.append(approve, clear);
         row.appendChild(btns);
         list.appendChild(row);
@@ -299,7 +445,6 @@
     }
 
     document.getElementById("closeModal").onclick = () => document.getElementById("spotModal").classList.remove("open");
-
     document.getElementById("submitClaim").onclick = () => {
       if (!selectedId) return;
       spots[selectedId] = {
@@ -315,16 +460,15 @@
     };
 
     document.getElementById("adminBtn").onclick = () => {
-      const pin = prompt("Enter admin PIN:");
+      const pin = prompt(t("pinPrompt"));
       if (pin === ADMIN_PIN) {
         document.getElementById("adminPanel").classList.add("open");
       } else if (pin !== null) {
-        alert("Wrong PIN.");
+        alert(t("wrongPin"));
       }
     };
 
     document.getElementById("closeAdminBtn").onclick = () => document.getElementById("adminPanel").classList.remove("open");
-
     document.getElementById("exportBtn").onclick = () => {
       const blob = new Blob([JSON.stringify(spots, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
@@ -334,7 +478,7 @@
     };
 
     document.getElementById("resetAllBtn").onclick = () => {
-      if (confirm("Clear all spots?")) {
+      if (confirm(t("resetConfirm"))) {
         spots = {};
         saveSpots();
         renderWall(document.getElementById("searchInput").value);
@@ -343,7 +487,7 @@
 
     document.getElementById("searchInput").addEventListener("input", (e) => renderWall(e.target.value));
 
-    renderWall();
+    applyLang();
   </script>
 </body>
 </html>
